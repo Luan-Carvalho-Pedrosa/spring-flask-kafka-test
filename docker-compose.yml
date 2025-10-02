@@ -1,0 +1,82 @@
+
+
+# Define os serviços que compõem a aplicação
+services:
+  # Serviço do Redpanda (substitui o Kafka como broker de mensageria)
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:latest
+    container_name: redpanda
+    ports:
+      - "9092:9092"  # Porta Kafka API
+      - "9644:9644"  # Porta administrativa do Redpanda
+    command: redpanda start --advertise-kafka-addr redpanda:9092 --check=false
+    networks:
+      - kafka-network
+    healthcheck:
+      test: ["CMD", "rpk", "cluster", "health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Serviço de cliente Kafka para testes e depuração
+  kafka-client:
+    image: confluentinc/cp-kafka:latest
+    container_name: kafka-client
+    depends_on:
+      - redpanda
+    environment:
+      KAFKA_BROKER: redpanda:9092
+    command: bash -c "sleep infinity"
+    networks:
+      - kafka-network
+
+  # Serviço do Redpanda Console para monitoramento do cluster
+  redpanda-console:
+    image: docker.redpanda.com/redpandadata/console:latest
+    container_name: redpanda-console
+    depends_on:
+      - redpanda
+    environment:
+      KAFKA_BROKERS: redpanda:9092
+    ports:
+      - "8080:8080"  # Interface web do Redpanda Console
+    networks:
+      - kafka-network
+
+  # Serviço da API Spring Boot para cadastro de pessoas
+  spring-api:
+    build:
+      context: ./spring-api/first-kafa
+      dockerfile: Dockerfile
+    container_name: spring-api
+    ports:
+      - "8081:7071"  # Mapeia a porta 7071 (definida no application.yml) para 8081 no host
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    environment:
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
+    networks:
+      - kafka-network
+
+  # Serviço da API Flask para consumo de mensagens e envio ao Telegram
+  flask-api:
+    build:
+      context: ./flask-api
+      dockerfile: Dockerfile
+    container_name: flask-api
+    ports:
+      - "5000:5000"  # Porta padrão do Flask
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
+    networks:
+      - kafka-network
+
+# Define a rede para comunicação entre os serviços
+networks:
+  kafka-network:
+    driver: bridge
+    name: kafka-network

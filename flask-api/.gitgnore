@@ -1,0 +1,38 @@
+# Arquivos de configuração sensível
+env.properties
+.env
+
+# Arquivos temporários do Python
+*.pyc
+*.pyo
+*.pyd
+__pycache__/
+*.egg-info/
+
+# Arquivos de ambiente virtual
+venv/
+env/
+.venv/
+
+# Arquivos de log
+*.log
+
+
+# Arquivos de cache e temporários do sistema
+.DS_Store
+*.swp
+*.swo
+*.bak
+*.tmp
+
+# Arquivos de IDE e editores
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# Arquivos de teste e cobertura
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
